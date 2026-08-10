@@ -82,7 +82,7 @@ SCRIVERSE_RAG_VECTOR_COLLECTION=yujin_chunks
 
 ## CLI
 
-安装 npm 包后使用 `yujin` 命令。`scriverse` 仍作为兼容别名提供。
+安装 npm 包后使用 `yujin` 命令。
 
 ```bash
 npm install --global @douziao/yujin

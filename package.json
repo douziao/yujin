@@ -23,8 +23,7 @@
     "dist/**/*"
   ],
   "bin": {
-    "yujin": "dist/cli.js",
-    "scriverse": "dist/cli.js"
+    "yujin": "dist/cli.js"
   },
   "publishConfig": {
     "access": "public"

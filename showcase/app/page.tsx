@@ -90,7 +90,7 @@ function ScrollLink({ children, className, targetId, ariaLabel }: { children: Re
 function Brand() {
   return (
     <ScrollLink className="brand" targetId="top" ariaLabel="余烬首页">
-      <span className="brand-mark">叙</span>
+      <img className="brand-mark" src="/favicon.svg" alt="余烬" />
       <span><strong>余烬</strong><small>YUJIN</small></span>
     </ScrollLink>
   );
@@ -564,7 +564,7 @@ export default function Home() {
         </div>
         <div className="hero-orbit" aria-hidden="true">
           <div className="orbit-ring ring-one" /><div className="orbit-ring ring-two" /><div className="orbit-ring ring-three" />
-          <span className="orbit-core">叙</span>
+          <span className="orbit-core">Y</span>
           <span className="orbit-node node-a">角色</span><span className="orbit-node node-b">正文</span><span className="orbit-node node-c">时间线</span><span className="orbit-node node-d">伏笔</span>
           <div className="orbit-note"><small>WORLD STATE</small><strong>烬城 · 长夜纪元</strong><span>设定锁定 27 项</span></div>
         </div>
