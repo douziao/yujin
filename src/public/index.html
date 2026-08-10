@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="面向长篇小说创作的 AI 协作工作台">
+    <meta name="theme-color" content="#8b3d2c">
+    <title>余烬 · 小说 AI 创作工作台</title>
+    <script src="/theme-init.js?v=20260801-work-audit-page-v1"></script>
+    <link rel="icon" href="/icon.svg?v=20260712" type="image/svg+xml">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/vendor/vditor/dist/index.css?v=3.11.2">
+<link rel="stylesheet" href="/styles.css?v=20260810-rag-production-v1">
+  </head>
+  <body class="auth-pending">
+    <section id="auth-view" class="auth-view hidden" aria-labelledby="auth-title">
+      <div class="auth-card">
+        <div class="auth-brand"><span class="brand-mark">烬</span><div><strong>余烬</strong><small>小说 AI 创作工作台</small></div></div>
+        <span class="eyebrow">账户与作品空间</span>
+        <h1 id="auth-title">登录后继续创作</h1>
+        <p id="auth-description">你的作品、协作权限和每一次修改都会绑定到账户。</p>
+        <div class="auth-tabs" role="tablist" aria-label="登录或注册">
+          <button id="auth-login-tab" type="button" role="tab" aria-selected="true">登录</button>
+          <button id="auth-register-tab" type="button" role="tab" aria-selected="false" aria-disabled="true" disabled>注册已禁用</button>
+        </div>
+        <form id="login-form" class="auth-form">
+          <label>用户名<input name="username" autocomplete="username" maxlength="100" required></label>
+          <label>密码<input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="200" required aria-describedby="login-lock-hint"></label>
+          <p id="login-lock-hint" class="auth-security-hint">登录和注册采用验证码与来源限速防护，不会因他人输错密码而锁定账户。</p>
+          <div class="auth-captcha">
+            <label>验证码<input name="captchaAnswer" autocomplete="off" inputmode="text" maxlength="8" spellcheck="false" required aria-describedby="login-captcha-hint"></label>
+            <button id="login-captcha-refresh" class="auth-captcha-image" type="button" aria-label="刷新验证码" title="刷新验证码">
+              <img id="login-captcha-image" alt="验证码图片" hidden>
+              <span id="login-captcha-placeholder" class="auth-captcha-placeholder">点击显示验证码</span>
+            </button>
+            <input id="login-captcha-id" name="captchaId" type="hidden" required>
+          </div>
+          <p id="login-captcha-hint" class="auth-captcha-hint">点击按钮显示验证码，显示后点击图片可刷新</p>
+          <button class="primary-button" type="submit">登录</button>
+        </form>
+        <form id="register-form" class="auth-form hidden">
+          <label>用户名<input name="username" autocomplete="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9_.\-\u4e00-\u9fff]+" required></label>
+          <label id="register-setup-token-field" class="hidden">初始化令牌<input name="setupToken" type="password" autocomplete="off" minlength="32" maxlength="500" aria-describedby="register-setup-token-hint"><small id="register-setup-token-hint">请输入服务端 APP_SETUP_TOKEN 的值。</small></label>
+          <label>密码<span class="password-field"><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="200" required><button class="password-toggle" type="button" data-password-toggle="register-password" aria-label="显示密码" aria-pressed="false" title="显示密码"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.3-5.5 9.5-5.5S21.5 12 21.5 12 18.2 17.5 12 17.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button></span></label>
+          <label>确认密码<span class="password-field"><input id="register-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="200" required><button class="password-toggle" type="button" data-password-toggle="register-password-confirmation" aria-label="显示确认密码" aria-pressed="false" title="显示确认密码"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.3-5.5 9.5-5.5S21.5 12 21.5 12 18.2 17.5 12 17.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button></span></label>
+          <div class="auth-captcha">
+            <label>验证码<input name="captchaAnswer" autocomplete="off" inputmode="text" maxlength="8" spellcheck="false" required aria-describedby="register-captcha-hint"></label>
+            <button id="register-captcha-refresh" class="auth-captcha-image" type="button" aria-label="刷新验证码" title="刷新验证码">
+              <img id="register-captcha-image" alt="验证码图片" hidden>
+              <span id="register-captcha-placeholder" class="auth-captcha-placeholder">点击显示验证码</span>
+            </button>
+            <input id="register-captcha-id" name="captchaId" type="hidden" required>
+          </div>
+          <p id="register-captcha-hint" class="auth-captcha-hint">点击按钮显示验证码，显示后点击图片可刷新</p>
+          <small>至少 10 个字符。系统中的第一个注册用户会自动成为管理员。</small>
+          <button class="primary-button" type="submit">创建账户</button>
+        </form>
+        <p id="auth-error" class="auth-error" role="alert"></p>
+      </div>
+      <footer class="product-footer auth-product-footer" data-product-footer aria-label="余烬项目信息">
+        <span class="product-footer-meta"><span>© <time data-product-footer-year></time></span><span aria-hidden="true">·</span><span>余烬 <span data-product-footer-version>v—</span></span><span aria-hidden="true">·</span><a href="https://github.com/douziao/yujin" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看余烬仓库">GitHub</a></span>
+        <span class="product-footer-development hidden" data-product-footer-development>开发模式</span>
+      </footer>
+    </section>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <button id="home-button" class="brand-block" type="button" aria-label="返回书架">
+          <span class="brand-mark">叙</span>
+          <div>
+            <strong>余烬</strong>
+            <small>小说 AI 创作工作台</small>
+          </div>
+        </button>
+        <button id="mobile-module-tab" class="mobile-module-tab" type="button" aria-label="打开作品模块" aria-expanded="false">模块</button>
+        <div id="work-meta" class="work-meta">尚未选择作品</div>
+        <div class="top-actions">
+          <span id="save-state" class="save-state" role="status" aria-live="polite" aria-label="系统状态：检测中">检测中</span>
+          <div id="presence-control" class="presence-control hidden">
+            <button id="presence-button" class="presence-button" type="button" aria-expanded="false" aria-controls="presence-panel"><span class="presence-status-dot" aria-hidden="true"></span><span id="presence-count">1 人</span></button>
+            <section id="presence-panel" class="presence-panel hidden" aria-label="当前作品在线协作者">
+              <header><strong>正在访问这部作品</strong><small>离开后状态会自动过期</small></header>
+              <div id="presence-list" class="presence-list" aria-live="polite"></div>
+            </section>
+          </div>
+          <button id="account-button" class="account-button" type="button" aria-haspopup="menu" aria-expanded="false"><span id="account-avatar" class="user-avatar account-avatar" aria-hidden="true"><span class="user-avatar-fallback">作</span></span><span id="account-name">账户</span></button>
+          <div id="account-menu" class="account-menu hidden" role="menu">
+            <strong id="account-menu-name" class="account-menu-name"><span id="account-menu-display-name">账户</span><span id="account-menu-username" class="account-menu-username">@account</span></strong><small id="account-menu-role">普通用户</small>
+            <button id="onboarding-menu-button" type="button" role="menuitem">功能导览</button>
+            <button id="account-settings-button" type="button" role="menuitem">账户设置</button>
+            <button id="logout-button" type="button" role="menuitem">退出登录</button>
+          </div>
+          <button id="background-task-button" class="topbar-icon-button background-task-button hidden" type="button" aria-label="后台任务中心" title="后台任务中心" aria-haspopup="dialog" aria-controls="background-task-dialog">
+            <svg class="topbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><circle cx="18" cy="16.5" r="2.5"/></svg>
+            <span id="background-task-count" class="background-task-count hidden" aria-hidden="true">0</span>
+          </button>
+          <button id="top-search-button" class="topbar-icon-button" type="button" aria-label="全文检索" title="全文检索（Command/Ctrl+F）" disabled>
+            <svg class="topbar-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 4.3 4.3"/></svg>
+          </button>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换到黑夜模式" title="切换到黑夜模式" aria-pressed="false">
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.6 8.6 0 0 1 8.7 3.8 8.8 8.8 0 1 0 20.2 15.3Z"/></svg>
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2.1M12 19.9V22M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M2 12h2.1M19.9 12H22M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg>
+          </button>
+          <button id="settings-button" class="settings-button" type="button" aria-label="设置" title="设置">
+            <svg class="settings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.74v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="settings-update-dot hidden" data-settings-update-dot aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+
+      <button id="mobile-panel-backdrop" class="mobile-panel-backdrop" type="button" aria-label="关闭作品模块侧栏"></button>
+
+      <aside class="left-panel">
+        <div id="left-panel-resize" class="panel-resize-handle" role="separator" aria-label="调整作品侧栏宽度" aria-orientation="vertical" tabindex="0"></div>
+        <div class="left-panel-body">
+          <div class="left-actions">
+            <div class="left-primary-actions">
+              <label id="import-file-button" class="file-button" aria-label="导入 TXT / DOCX">
+                <span class="import-file-label import-file-label-full" aria-hidden="true">导入 TXT / DOCX</span>
+                <span class="import-file-label import-file-label-compact" aria-hidden="true">导入TXT/DOCX</span>
+                <span class="import-file-label import-file-label-short" aria-hidden="true">导入</span>
+                <input id="import-file" type="file" accept=".txt,.docx">
+              </label>
+              <button id="left-panel-toggle" class="panel-collapse-button" type="button" aria-label="收起作品侧栏" aria-expanded="true">‹</button>
+            </div>
+          </div>
+          <nav id="module-nav" class="module-nav" aria-label="作品模块">
+            <button type="button" data-module="editor" class="active"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>正文</button>
+            <button type="button" data-module="drafts"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>想法</button>
+            <button type="button" data-module="settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>设定库</button>
+            <button type="button" data-module="characters"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>角色</button>
+            <button type="button" data-module="organizations"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>组织</button>
+            <button type="button" data-module="timeline"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>时间轴</button>
+            <button type="button" data-module="relationships"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>关系</button>
+            <button type="button" data-module="races"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>种族</button>
+            <button class="ai-analysis-entry" type="button" data-module="tasks"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>AI 分析</button>
+            <button id="module-more-button" type="button" aria-expanded="false"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span class="nav-label">更多</span></button>
+            <button class="module-nav-secondary hidden" type="button" data-module="comments"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M8 9h8M8 13h5"/></svg><span class="nav-label">正文评论</span></button>
+            <button class="module-nav-secondary hidden" type="button" data-module="outlines"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span class="nav-label">大纲/伏笔</span></button>
+            <button class="module-nav-secondary hidden" type="button" data-module="reviews"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>审核</button>
+            <button class="module-nav-secondary hidden" type="button" data-module="ai-settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>AI 设置</button>
+            <button class="module-nav-secondary hidden" type="button" data-work-settings><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.74v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg>作品设置</button>
+          </nav>
+          <div class="panel-heading">
+            <span>作品目录</span>
+            <div class="panel-heading-actions">
+              <span id="chapter-count">0 章</span>
+              <button id="chapter-batch-button" class="chapter-batch-button" type="button" aria-label="批量管理章节" title="批量管理章节"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3.5 6 1.5 1.5L7.5 5"/><path d="M10 6h10"/><path d="m3.5 12 1.5 1.5 2.5-2.5"/><path d="M10 12h10"/><path d="m3.5 18 1.5 1.5 2.5-2.5"/><path d="M10 18h10"/></svg></button>
+              <button id="new-volume-button" class="add-button" type="button" aria-label="新建分卷" title="新建分卷">+</button>
+            </div>
+          </div>
+          <div id="novel-tree" class="novel-tree empty-copy">创建或选择作品后开始写作</div>
+        </div>
+      </aside>
+
+      <main id="main-panel" class="main-panel">
+        <section id="shelf-view" class="shelf-view hidden" aria-labelledby="shelf-title">
+          <div class="shelf-header">
+            <div><span class="eyebrow">我的创作书架</span><h1 id="shelf-title">选择一本书，继续写下去</h1><p>封面、正文、人物关系和创作约束都保存在同一部作品中。</p></div>
+            <button id="shelf-new-work" class="primary-button" type="button">新建作品</button>
+          </div>
+          <div id="book-shelf" class="book-shelf" data-testid="book-shelf"></div>
+          <footer class="product-footer" data-product-footer aria-label="余烬项目信息">
+            <span class="product-footer-meta"><span>© <time data-product-footer-year></time></span><span aria-hidden="true">·</span><span>余烬 <span data-product-footer-version>v—</span></span><span aria-hidden="true">·</span><a href="https://github.com/douziao/yujin" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看余烬仓库">GitHub</a></span>
+            <span class="product-footer-development hidden" data-product-footer-development>开发模式</span>
+          </footer>
+        </section>
+
+        <section id="platform-ai-view" class="shelf-view hidden" aria-labelledby="platform-ai-title">
+          <div class="shelf-header">
+            <div><span class="eyebrow">平台资源</span><h1 id="platform-ai-title">AI 管理</h1><p>供应商、模型与全局系统提示词对所有作品生效；每本书可在“AI 设置”中追加自己的系统提示词。</p></div>
+            <div class="settings-detail-actions">
+              <button id="platform-ai-return" class="ghost-button settings-parent-button" type="button">返回设置</button>
+              <button id="platform-new-provider" class="primary-button" type="button">新建供应商</button>
+            </div>
+          </div>
+          <div id="platform-ai-content" class="module-content"></div>
+        </section>
+
+        <section id="platform-usage-view" class="shelf-view hidden" aria-labelledby="platform-usage-title">
+          <div class="shelf-header">
+            <div><span class="eyebrow">平台统计</span><h1 id="platform-usage-title">Token 用量</h1><p>查看工作台迄今的 AI Token 消耗、缓存命中率与各作品用量。</p></div>
+            <div class="settings-detail-actions">
+              <button id="platform-usage-return" class="ghost-button settings-parent-button" type="button">返回设置</button>
+              <button id="platform-usage-refresh" class="ghost-button" type="button">刷新</button>
+            </div>
+          </div>
+          <div id="platform-usage-content" class="module-content usage-page-content"></div>
+        </section>
+
+        <section id="work-audit-view" class="shelf-view work-audit-view hidden" aria-labelledby="work-audit-title">
+          <div class="shelf-header work-audit-header">
+            <div><span id="work-audit-eyebrow" class="eyebrow">作品安全</span><h1 id="work-audit-title">操作记录</h1><p>按时间倒序查看作品写入与管理操作，以及完整的操作者、对象和变更详情。</p></div>
+            <div class="settings-detail-actions">
+              <button id="work-audit-return" class="ghost-button settings-parent-button" type="button">返回设置</button>
+              <button id="work-audit-refresh" class="ghost-button" type="button">刷新记录</button>
+            </div>
+          </div>
+          <div class="work-audit-toolbar" aria-live="polite"><p id="work-audit-summary">正在读取操作记录……</p></div>
+          <div id="work-audit-list" class="work-audit-list" aria-live="polite"></div>
+          <div class="work-audit-footer"><button id="work-audit-load-more" class="primary-button hidden" type="button">加载更多记录</button></div>
+        </section>
+
+        <section id="settings-hub-view" class="shelf-view hidden" aria-labelledby="settings-hub-title">
+          <div class="shelf-header settings-hub-header">
+            <div><span class="eyebrow">工作台配置</span><h1 id="settings-hub-title">设置</h1><p>集中管理 AI、显示偏好、内容检索与作品导出。</p></div>
+            <button id="settings-return" class="ghost-button" type="button">返回书架</button>
+          </div>
+          <div class="settings-hub-grid">
+            <button id="platform-ai-button" class="settings-hub-card hidden" type="button" data-settings-action="ai"><span class="settings-card-mark">AI</span><strong>AI 管理</strong><small>供应商、模型、上下文与全局提示词</small></button>
+            <button id="platform-usage-button" class="settings-hub-card hidden" type="button"><span class="settings-card-mark">T</span><strong>Token 用量</strong><small>总消耗、缓存命中率、每日网格与作品明细</small></button>
+            <button id="user-management-button" class="settings-hub-card hidden" type="button"><span class="settings-card-mark">人</span><strong>用户管理</strong><small>管理员、普通用户与账户状态</small></button>
+            <button id="platform-ui-settings-button" class="settings-hub-card hidden" type="button"><span class="settings-card-mark">界</span><strong>界面与分页</strong><small>设置通知位置、银河图性能及各模块的单页数量</small></button>
+            <button id="s3-backup-button" class="settings-hub-card hidden" type="button"><span class="settings-card-mark">S3</span><strong>S3 备份</strong><small>将整个系统的数据库和图片同步到多个目标</small></button>
+            <button id="collaboration-button" class="settings-hub-card" type="button"><span class="settings-card-mark">协</span><strong>作品协作</strong><small>邀请注册用户共同编辑当前作品</small></button>
+            <button id="writing-progress-button" class="settings-hub-card" type="button"><span class="settings-card-mark">字</span><strong>写作目标</strong><small>每日目标、总字数目标与近 30 天趋势</small></button>
+            <button id="work-audit-button" class="settings-hub-card" type="button"><span class="settings-card-mark">录</span><strong>操作记录</strong><small>查看作品修改、操作者、对象与时间</small></button>
+            <button id="global-replace-button" class="settings-hub-card" type="button"><span class="settings-card-mark">替</span><strong>全局替换</strong><small>替换已保存正文、设定库或两者内容</small></button>
+            <button id="appearance-button" class="settings-hub-card" type="button" data-settings-action="appearance"><span class="settings-card-mark">Aa</span><strong>显示设置</strong><small>中文字体、等宽英文字体、字号与行距</small></button>
+            <button id="export-button" class="settings-hub-card" type="button" data-settings-action="export" aria-haspopup="menu" aria-controls="manuscript-export-menu" aria-expanded="false"><span class="settings-card-mark">出</span><strong>导出正文</strong><small>选择导出 Markdown ZIP 或 DOCX；不包含角色和设定资料</small></button>
+          </div>
+          <p id="settings-work-note" class="settings-work-note"></p>
+          <footer class="product-footer settings-product-footer" data-product-footer aria-label="余烬项目信息">
+            <span class="product-footer-meta"><span>© <time data-product-footer-year></time></span><span aria-hidden="true">·</span><span>余烬 <span data-product-footer-version>v—</span></span><span aria-hidden="true">·</span><a href="https://github.com/douziao/yujin" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看余烬仓库">GitHub</a></span>
+            <span class="product-footer-development hidden" data-product-footer-development>开发模式</span>
+            <a class="product-footer-update hidden" data-product-footer-update target="_blank" rel="noopener noreferrer"></a>
+          </footer>
+        </section>
+
+        <section id="welcome-view" class="welcome-view hidden">
+          <span class="eyebrow">从一个世界开始</span>
+          <h1>把长篇故事的每条线索，<br>留在作者掌控之中。</h1>
+          <p>管理章节、人物、设定和时间线。AI 只提出有依据的建议，是否写入正文始终由你决定。</p>
+          <button id="welcome-new-work" class="primary-button" type="button">创建第一部作品</button>
+          <div class="welcome-grid">
+            <article><b>版本可回溯</b><span>每次保存正文都形成可恢复版本</span></article>
+            <article><b>设定有边界</b><span>锁定事实成为续写和校对的硬约束</span></article>
+            <article><b>结论有证据</b><span>分析、关系与事件保留原文依据</span></article>
+          </div>
+        </section>
+
+        <section id="editor-view" class="editor-view hidden">
+          <div class="editor-toolbar">
+            <span id="chapter-path" class="eyebrow">未选择章节</span>
+            <input id="chapter-title" class="chapter-title" aria-label="章节标题" placeholder="章节标题">
+            <div class="editor-actions">
+              <span id="chapter-stats" class="chapter-stats">0 字 · v0</span>
+              <button id="insight-button" class="ghost-button" type="button" aria-controls="chapter-insight-toast" aria-expanded="false">章节概览</button>
+              <button id="versions-button" class="ghost-button" type="button">版本</button>
+              <button id="chapter-annotations-button" class="ghost-button" type="button">评论</button>
+              <button id="chapter-delete-button" class="danger-button" type="button">删除章节</button>
+              <button id="chapter-edit-button" class="primary-button hidden" type="button">编辑</button>
+              <button id="tidy-blank-lines-button" class="ghost-button" type="button">整理空行</button>
+              <button id="save-button" class="primary-button" type="button">保存正文</button>
+            </div>
+          </div>
+          <div class="editor-body">
+            <div class="chapter-editor-frame">
+              <aside id="chapter-line-numbers" class="chapter-line-numbers" aria-label="正文行号，可拖拽引用多行"><div id="chapter-line-numbers-inner"></div></aside>
+              <textarea id="chapter-content" class="chapter-content" aria-label="章节正文" placeholder="在这里开始你的故事……"></textarea>
+              <div id="chapter-whitespace-overlay" class="chapter-whitespace-overlay is-visible" aria-hidden="true"><div id="chapter-whitespace-inner"></div></div>
+              <div id="chapter-line-measure" class="chapter-line-measure" aria-hidden="true"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="module-view" class="module-view hidden">
+          <div class="module-header">
+            <div>
+              <span id="module-eyebrow" class="eyebrow">作品知识</span>
+              <h1 id="module-title">模块</h1>
+              <p id="module-description"></p>
+            </div>
+            <div id="module-header-actions" class="module-header-actions">
+              <button id="module-create-button" class="primary-button" type="button">新建</button>
+            </div>
+          </div>
+          <div id="module-content" class="module-content"></div>
+        </section>
+      </main>
+
+      <aside class="ai-panel">
+        <div id="ai-panel-resize" class="panel-resize-handle" role="separator" aria-label="调整创作助手宽度" aria-orientation="vertical" tabindex="0"></div>
+        <div class="ai-heading">
+          <button id="ai-panel-toggle" class="panel-collapse-button" type="button" aria-label="收起创作助手" aria-expanded="true">›</button>
+          <div class="ai-heading-title"><span id="ai-status-dot" class="status-dot" role="status" aria-label="创作助手状态：正常" title="创作助手状态：正常"></span><strong>创作助手</strong></div>
+          <div class="ai-heading-actions">
+            <span id="ai-conversation-title" title="当前对话">新对话</span>
+            <button id="ai-history-toggle" type="button" aria-label="历史记录" aria-controls="ai-history-dialog" aria-expanded="false" aria-haspopup="dialog" title="历史记录"><svg class="ai-heading-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5M12 7v5l3.5 2"></path></svg></button>
+            <button id="ai-new-conversation" type="button" aria-label="新建对话" title="新建对话">＋</button>
+          </div>
+        </div>
+        <div class="quick-actions" aria-label="快捷指令">
+          <button type="button" data-task="chat" data-prompt="总结当前章节，并列出尚未解决的冲突。">总结本章</button>
+          <button type="button" data-task="continue" data-prompt="续写当前章节，保持现有叙事风格和人物状态。">续写</button>
+          <button type="button" data-task="chat" data-prompt="提供三种后续剧情方向，并说明各自与既有设定的兼容性。">三种方向</button>
+          <button type="button" data-task="chat" data-prompt="检查当前章节与锁定设定、人物状态和时间线的冲突。">检查冲突</button>
+        </div>
+        <div id="ai-feed" class="ai-feed">
+          <div class="assistant-message">
+            <span>助手</span>
+            <div class="message-body"><p>选择章节和模型后，可以问答、续写或校对。所有引用都基于已保存正文。</p></div>
+          </div>
+        </div>
+        <div class="prompt-box">
+          <div id="ai-citations" class="ai-citations hidden" aria-label="已添加的正文引用"></div>
+          <section id="ai-context-warning" class="ai-context-warning hidden" role="status" aria-live="polite">
+            <div><strong id="ai-context-warning-title">对话历史接近整理阈值</strong><p id="ai-context-warning-message">建议整理为长期记忆或新开对话。</p></div>
+            <div><button id="ai-context-compact" type="button">整理长期记忆</button><button id="ai-context-new-conversation" type="button">新开对话</button><button id="ai-context-dismiss" type="button">稍后处理</button></div>
+          </section>
+          <div class="prompt-options">
+            <select id="ai-task" aria-label="任务类型">
+              <option value="chat">问答</option>
+              <option value="roleplay">角色扮演</option>
+              <option value="continue">续写</option>
+              <option value="polish">润色选中文本</option>
+            </select>
+            <select id="ai-scope" aria-label="上下文范围">
+              <option value="none">无上下文</option>
+              <option value="chapter">当前章节</option>
+              <option value="chapter-summary">当前章节 + 全书概要</option>
+              <option value="volume">当前卷</option>
+              <option value="book">全书</option>
+              <option value="settings-catalog">设定库</option>
+            </select>
+            <select id="ai-roleplay-character" class="ai-roleplay-character hidden" aria-label="角色扮演角色卡">
+              <option value="">选择角色卡</option>
+            </select>
+          </div>
+          <div class="field-label prompt-model-field">
+            <select id="ai-model" aria-label="实际使用模型"></select>
+          </div>
+          <div class="prompt-composer">
+            <div id="ai-prompt" class="ai-prompt" contenteditable="true" role="textbox" aria-multiline="true" aria-keyshortcuts="Enter" title="Enter 发送，Shift+Enter 换行" data-placeholder="告诉 AI 你想讨论或修改什么……"></div>
+            <div id="ai-mention-menu" class="ai-mention-menu hidden" role="listbox" aria-label="引用角色、设定、章节或上下文能力"></div>
+            <div class="prompt-composer-actions">
+              <button id="ai-context-meter" class="ai-context-meter is-empty" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-context-popover" aria-live="polite" aria-label="当前上下文用量"><b>—</b></button>
+              <section id="ai-context-popover" class="ai-context-popover hidden" role="dialog" aria-labelledby="ai-context-popover-title" aria-describedby="ai-context-popover-description">
+                <header class="ai-context-popover-header"><div><strong id="ai-context-popover-title">Token 分布</strong><small id="ai-context-popover-description">按当前模型上下文窗口计算</small></div><button id="ai-context-popover-close" class="ai-context-popover-close" type="button" aria-label="关闭 Token 分布">×</button></header>
+                <div id="ai-context-distribution" class="ai-context-distribution" role="list" aria-label="当前 Token 分布"></div>
+              </section>
+              <button id="ai-send" class="ai-send-button" type="button" aria-label="发送消息">发送</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="toast-region" class="toast-region" data-position="bottom-right" aria-live="polite" popover="manual"></div>
+    <div id="chapter-type-menu" class="chapter-type-menu hidden" role="menu" aria-label="章节操作" data-testid="chapter-type-menu">
+      <strong>标记章节</strong>
+      <div>
+        <button type="button" role="menuitemradio" data-chapter-type="正文">正文</button>
+        <button type="button" role="menuitemradio" data-chapter-type="设定">设定</button>
+        <button type="button" role="menuitemradio" data-chapter-type="作者的话">作者的话</button>
+        <button type="button" role="menuitemradio" data-chapter-type="其他">其他</button>
+        <button class="danger-button" type="button" role="menuitem" data-delete-chapter>删除章节</button>
+      </div>
+    </div>
+    <div id="line-citation-menu" class="line-citation-menu hidden" role="menu" aria-label="正文行操作">
+      <strong id="line-citation-label">已选择正文</strong>
+      <button id="add-line-citation" type="button" role="menuitem">添加到创作助手引用</button>
+      <button id="add-line-annotation" type="button" role="menuitem">添加评论</button>
+      <button id="add-line-todo" type="button" role="menuitem">添加待办</button>
+    </div>
+    <div id="markdown-table-menu" class="markdown-table-menu hidden" role="menu" aria-label="Markdown 表格显示方式">
+      <button id="markdown-table-wrap-toggle" type="button" role="menuitemcheckbox" aria-checked="false">
+        <span>表格内容自动换行</span>
+        <small>关闭时可横向滚动</small>
+      </button>
+    </div>
+    <div id="manuscript-export-menu" class="manuscript-export-menu hidden" role="menu" aria-label="导出正文格式">
+      <strong>选择导出格式</strong>
+      <button type="button" role="menuitem" data-export-format="markdown">
+        <span>导出 Markdown</span>
+        <small>打包为 ZIP，内含 Markdown 正文</small>
+      </button>
+      <button type="button" role="menuitem" data-export-format="docx">
+        <span>导出 DOCX</span>
+        <small>Word 正文；有封面时嵌入为首页</small>
+      </button>
+    </div>
+    <input id="new-import-file" class="hidden" type="file" accept=".txt,.docx">
+    <input id="cover-file" class="hidden" type="file" accept="image/png,image/jpeg,image/webp">
+    <input id="avatar-file" class="hidden" type="file" accept="image/png,image/jpeg,image/webp">
+
+    <dialog id="background-task-dialog" class="dialog wide-dialog background-task-dialog" aria-labelledby="background-task-dialog-title">
+      <form method="dialog">
+        <div class="dialog-header">
+          <div><span class="eyebrow">全局进度</span><h2 id="background-task-dialog-title">后台任务中心</h2><p id="background-task-dialog-meta" class="dialog-header-meta">系统更新与当前作品的分析任务、索引队列</p></div>
+          <button class="dialog-close" value="cancel" aria-label="关闭后台任务中心" type="submit">×</button>
+        </div>
+        <div id="background-task-content" class="background-task-content" role="region" aria-label="后台任务状态"></div>
+        <div class="dialog-actions background-task-actions">
+          <button id="background-task-open-analysis" class="ghost-button" type="button">前往 AI 分析中心</button>
+          <button id="background-task-refresh" class="primary-button" type="button">刷新状态</button>
+          <button class="ghost-button" value="cancel" type="submit">关闭</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="onboarding-dialog" class="onboarding-dialog" aria-labelledby="onboarding-dialog-title" aria-describedby="onboarding-dialog-description" data-testid="first-use-onboarding">
+      <div id="onboarding-spotlight" class="onboarding-spotlight" aria-hidden="true"></div>
+      <section id="onboarding-popover" class="onboarding-popover" data-placement="bottom">
+        <header class="onboarding-popover-header">
+          <span id="onboarding-progress" aria-live="polite">第 1 步</span>
+          <button id="onboarding-skip" class="onboarding-skip" type="button">跳过导览</button>
+        </header>
+        <div class="onboarding-popover-body">
+          <span id="onboarding-eyebrow" class="eyebrow">快速导览</span>
+          <h2 id="onboarding-dialog-title" tabindex="-1">认识余烬</h2>
+          <p id="onboarding-dialog-description">跟随箭头认识工作台里的常用入口。</p>
+        </div>
+        <footer class="onboarding-popover-footer">
+          <button id="onboarding-previous" class="ghost-button" type="button" disabled>上一步</button>
+          <button id="onboarding-next" class="primary-button" type="button">下一步</button>
+        </footer>
+      </section>
+    </dialog>
+
+    <dialog id="system-restart-dialog" class="dialog system-restart-dialog" aria-labelledby="system-restart-dialog-title" aria-describedby="system-restart-dialog-description">
+      <div class="dialog-header">
+        <div><span class="eyebrow">系统状态</span><h2 id="system-restart-dialog-title" tabindex="-1">系统已重启或升级</h2></div>
+      </div>
+      <div class="dialog-fields">
+        <p id="system-restart-dialog-description" class="system-restart-message">本次登录已经失效，请重新登录。</p>
+      </div>
+      <div class="dialog-actions">
+        <button id="system-restart-confirm" class="primary-button" type="button">我知道了</button>
+      </div>
+    </dialog>
+
+    <dialog id="form-dialog" class="dialog">
+      <form id="dynamic-form" method="dialog">
+        <div class="dialog-header">
+          <div><span id="dialog-eyebrow" class="eyebrow">新增</span><h2 id="dialog-title">创建记录</h2><p id="dialog-meta" class="dialog-header-meta hidden"></p></div>
+          <button class="dialog-close" value="cancel" aria-label="关闭" type="submit">×</button>
+        </div>
+        <div id="dialog-fields" class="dialog-fields"></div>
+        <div id="dialog-submit-status" class="dialog-submit-status hidden" role="status" aria-live="polite">
+          <span id="dialog-submit-status-message">正在提交，请稍候</span>
+          <div class="dialog-submit-progress" role="progressbar" aria-label="提交处理中" aria-valuetext="正在等待服务器响应"><span></span></div>
+        </div>
+        <div class="dialog-actions">
+          <button class="ghost-button" value="cancel" type="submit">取消</button>
+          <button id="dialog-submit" class="primary-button" value="default" type="submit">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="chapter-batch-dialog" class="dialog chapter-batch-dialog" aria-labelledby="chapter-batch-title">
+      <form id="chapter-batch-form">
+        <div class="dialog-header">
+          <div><span class="eyebrow">正文工具</span><h2 id="chapter-batch-title">章节批量管理</h2><p class="dialog-header-meta">选择多个章节后统一移动、修改属性或软删除。</p></div>
+          <button id="chapter-batch-close" class="dialog-close" type="button" aria-label="关闭章节批量管理">×</button>
+        </div>
+        <div class="chapter-batch-toolbar">
+          <button id="chapter-batch-select-all" class="ghost-button" type="button">全选</button>
+          <button id="chapter-batch-clear" class="ghost-button" type="button">清空</button>
+          <output id="chapter-batch-count">已选择 0 章</output>
+        </div>
+        <div class="chapter-batch-search">
+          <label for="chapter-batch-search">搜索章节名称</label>
+          <div class="chapter-batch-search-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <input id="chapter-batch-search" type="search" placeholder="输入章节名称" autocomplete="off" aria-describedby="chapter-batch-search-count">
+            <output id="chapter-batch-search-count">0 章</output>
+          </div>
+        </div>
+        <div id="chapter-batch-list" class="chapter-batch-list"></div>
+        <div class="chapter-batch-controls">
+          <label>批量操作<select id="chapter-batch-action"><option value="move">移动到分卷</option><option value="setType">修改章节类型</option><option value="exclude">排除 AI 分析</option><option value="include">纳入 AI 分析</option><option value="delete">软删除章节</option></select></label>
+          <label id="chapter-batch-volume-field">目标分卷<select id="chapter-batch-volume"></select></label>
+          <label id="chapter-batch-type-field" class="hidden">章节类型<select id="chapter-batch-type"><option value="正文">正文</option><option value="设定">设定</option><option value="作者的话">作者的话</option><option value="其他">其他</option></select></label>
+        </div>
+        <div class="dialog-actions">
+          <button id="chapter-batch-cancel" class="ghost-button" type="button">取消</button>
+          <button id="chapter-batch-apply" class="primary-button" type="submit" disabled>应用到所选章节</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="import-mode-dialog" class="dialog import-mode-dialog" aria-labelledby="import-mode-dialog-title" aria-describedby="import-mode-dialog-description" data-testid="import-mode-dialog">
+      <form method="dialog">
+        <div class="dialog-header">
+          <div><span class="eyebrow">已有项目</span><h2 id="import-mode-dialog-title" tabindex="-1">选择正文导入方式</h2></div>
+          <button class="dialog-close" value="cancel" aria-label="取消导入" type="submit">×</button>
+        </div>
+        <div class="import-mode-body">
+          <p id="import-mode-dialog-description">即将把所选文件导入当前作品。请选择追加还是覆盖正文。</p>
+          <p id="import-mode-file-summary" class="import-mode-file-summary"></p>
+          <p id="import-mode-unsaved-warning" class="import-mode-unsaved-warning hidden" role="alert">当前章节有未保存修改，继续导入会丢失这些本地修改。</p>
+          <div class="import-mode-options" role="radiogroup" aria-label="正文导入方式">
+            <label class="import-mode-option" data-testid="import-mode-append-option">
+              <input id="import-mode-append" type="radio" name="importMode" value="append" aria-describedby="import-mode-append-description">
+              <span class="import-mode-option-card"><strong>追加正文</strong><span id="import-mode-append-description">保留现有卷章，把新文件解析出的卷章添加到目录末尾。</span></span>
+            </label>
+            <label class="import-mode-option" data-testid="import-mode-overwrite-option">
+              <input id="import-mode-overwrite" type="radio" name="importMode" value="overwrite" aria-describedby="import-mode-overwrite-description import-mode-overwrite-permission">
+              <span class="import-mode-option-card"><strong>覆盖正文</strong><span id="import-mode-overwrite-description">删除现有正文目录后写入新文件；导入前会保留可恢复的版本快照。</span><small id="import-mode-overwrite-permission" class="import-mode-permission hidden">覆盖会影响章节关联资料，需要所有受影响模块均为可编辑。</small></span>
+            </label>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button class="ghost-button" value="cancel" type="submit">取消</button>
+          <button id="import-mode-confirm" class="primary-button" value="confirm" type="submit" disabled>确认</button>
+        </div>
+      </form>
+    </dialog>
+
+    <section id="entity-editor-view" class="entity-editor-view hidden" aria-label="全屏资料编辑">
+      <form id="setting-editor-form" class="entity-editor-page hidden" aria-label="设定编辑器">
+        <header class="entity-editor-header setting-editor-header">
+          <button id="setting-editor-back" class="entity-editor-back" type="button">返回设定库</button>
+          <div class="entity-editor-heading">
+            <span id="setting-editor-eyebrow" class="eyebrow">新建设定</span>
+            <span id="setting-editor-readonly-badge" class="entity-editor-readonly-badge hidden">只读模式</span>
+            <input id="setting-editor-name" class="setting-editor-title-input" name="title" maxlength="200" placeholder="新建设定" aria-label="设定标题">
+            <div class="setting-editor-header-fields">
+              <label>分类<select id="setting-editor-category" name="category">
+                <option value="世界规则">世界规则</option><option value="历史与年代">历史与年代</option><option value="地点与地图">地点与地图</option><option value="组织与阵营">组织与阵营</option><option value="物种与族群">物种与族群</option><option value="科技与物品">科技与物品</option><option value="术语与称谓">术语与称谓</option><option value="创作约束">创作约束</option>
+              </select></label>
+              <label class="setting-editor-lock"><input id="setting-editor-locked" name="locked" type="checkbox"><span><b>锁定为 AI 硬约束</b><small>锁定后，AI 续写与校对不能擅自覆盖这条设定。</small></span></label>
+            </div>
+          </div>
+          <div class="entity-editor-mode-actions">
+            <button id="setting-editor-edit" class="ghost-button hidden" type="button">编辑设定</button>
+            <button id="setting-editor-confirm" class="ghost-button hidden" type="button">确认候选</button>
+            <button id="setting-editor-deprecate" class="ghost-button hidden" type="button">弃用</button>
+            <button id="setting-editor-history" class="ghost-button hidden" type="button">版本历史</button>
+            <button id="setting-editor-delete" class="danger-button hidden" type="button">删除设定</button>
+            <button id="setting-editor-submit" class="primary-button" type="submit">保存设定</button>
+          </div>
+        </header>
+        <div class="setting-editor-workspace">
+          <main class="setting-editor-content">
+            <div class="setting-markdown-field" data-vditor-editor-field>
+              <div id="setting-editor-markdown" class="vditor-editor-host" data-vditor-editor aria-label="Markdown 编辑器"></div>
+              <textarea id="setting-editor-body" class="hidden" name="content" data-vditor-value maxlength="200000" aria-label="Markdown 原文"></textarea>
+            </div>
+          </main>
+        </div>
+      </form>
+
+      <form id="character-editor-form" class="entity-editor-page hidden" aria-labelledby="character-editor-title">
+        <header class="character-editor-header">
+          <button id="character-editor-close" class="entity-editor-back" type="button">返回角色列表</button>
+          <div>
+            <span id="character-editor-eyebrow" class="eyebrow">人物主档案</span>
+            <div class="character-editor-title-row"><h1 id="character-editor-title">新建角色</h1><span id="character-editor-version" class="character-version-badge">新档案</span><span id="character-editor-readonly-badge" class="entity-editor-readonly-badge hidden">只读模式</span></div>
+          </div>
+          <div class="character-editor-header-actions">
+            <button id="character-editor-edit" class="primary-button hidden" type="button">编辑角色</button>
+            <button id="character-history-button" class="ghost-button" type="button" aria-controls="character-history-panel" aria-expanded="false">版本历史</button>
+            <button id="character-merge-button" class="ghost-button hidden" type="button">合并角色</button>
+            <button id="character-delete-button" class="danger-button hidden" type="button">删除角色</button>
+          </div>
+        </header>
+        <div class="character-editor-workspace">
+          <nav class="character-editor-nav" role="tablist" aria-label="人物档案编辑分区">
+            <button type="button" role="tab" data-character-editor-tab="basic" aria-selected="true">基础资料<small>名称、种族与归属</small></button>
+            <button type="button" role="tab" data-character-editor-tab="profile" aria-selected="false">人物档案<small>简介、身份与动机</small></button>
+            <button type="button" role="tab" data-character-editor-tab="settings" aria-selected="false">扩展设定<small>属性与长篇章节</small></button>
+            <button type="button" role="tab" data-character-editor-tab="state" aria-selected="false">状态与约束<small>当前状态与锁定项</small></button>
+            <button type="button" role="tab" data-character-editor-tab="relationships" aria-selected="false">人物关系<small>关联人物与关系关键词</small></button>
+          </nav>
+          <main id="character-editor-fields" class="character-editor-fields"></main>
+          <aside id="character-history-panel" class="character-history-panel hidden" aria-label="人物版本历史">
+            <div class="character-history-heading"><div><span class="eyebrow">可回滚记录</span><h3>版本历史</h3></div><button id="character-history-close" type="button" aria-label="关闭版本历史">×</button></div>
+            <div id="character-history-list" class="character-history-list"></div>
+          </aside>
+        </div>
+        <footer class="character-editor-actions">
+          <label>版本说明<input id="character-change-note" name="changeNote" maxlength="500" placeholder="可选，例如：补充红莲形态与能力限制"></label>
+          <div><button id="character-editor-cancel" class="ghost-button" type="button">返回列表</button><button id="character-editor-submit" class="primary-button" type="submit">保存新版本</button></div>
+        </footer>
+      </form>
+
+      <form id="knowledge-editor-form" class="entity-editor-page hidden" aria-labelledby="knowledge-editor-title">
+        <header class="character-editor-header knowledge-editor-header">
+          <button id="knowledge-editor-close" class="entity-editor-back" type="button">返回列表</button>
+          <div>
+            <span id="knowledge-editor-eyebrow" class="eyebrow">世界档案</span>
+            <div class="character-editor-title-row"><h1 id="knowledge-editor-title">新建档案</h1><span id="knowledge-editor-version" class="character-version-badge">新档案</span><span id="knowledge-editor-readonly-badge" class="entity-editor-readonly-badge hidden">只读模式</span></div>
+          </div>
+          <div class="character-editor-header-actions">
+            <span id="knowledge-editor-header-note" class="knowledge-editor-header-note">独立资料页</span>
+            <button id="knowledge-editor-edit" class="primary-button hidden" type="button">编辑档案</button>
+            <button id="knowledge-editor-history" class="ghost-button hidden" type="button">版本历史</button>
+            <button id="knowledge-editor-merge" class="ghost-button hidden" type="button">合并档案</button>
+            <button id="knowledge-editor-delete" class="danger-button hidden" type="button">删除档案</button>
+          </div>
+        </header>
+        <div class="character-editor-workspace knowledge-editor-workspace">
+          <nav id="knowledge-editor-nav" class="character-editor-nav" role="tablist" aria-label="世界档案编辑分区"></nav>
+          <main id="knowledge-editor-fields" class="character-editor-fields"></main>
+        </div>
+        <footer class="character-editor-actions knowledge-editor-actions">
+          <p id="knowledge-editor-footer-note">保存后返回当前列表。</p>
+          <div><button id="knowledge-editor-cancel" class="ghost-button" type="button">返回列表</button><button id="knowledge-editor-submit" class="primary-button" type="submit">保存档案</button></div>
+        </footer>
+      </form>
+
+      <section id="character-section-editor-view" class="entity-editor-page hidden" aria-labelledby="character-section-editor-title">
+      <div id="character-section-editor-host" class="character-section-editor-host"></div>
+      </section>
+      <section id="knowledge-section-editor-view" class="entity-editor-page hidden" aria-labelledby="knowledge-section-editor-title">
+      <div id="knowledge-section-editor-host" class="character-section-editor-host"></div>
+      </section>
+    </section>
+
+    <dialog id="search-dialog" class="dialog wide-dialog" aria-labelledby="search-dialog-title">
+      <div class="dialog-header">
+        <div><span class="eyebrow">当前作品</span><h2 id="search-dialog-title">全文检索</h2></div>
+        <div class="settings-dialog-header-actions"><button id="search-to-replace" class="ghost-button" type="button">全局替换</button><button id="search-dialog-close" class="dialog-close" aria-label="关闭" type="button">×</button></div>
+      </div>
+      <div class="access-dialog-body">
+        <form id="search-form" class="search-form">
+          <label>关键词<input id="search-query" name="query" type="search" maxlength="500" placeholder="搜索正文、设定、人物、时间线、关系、大纲、伏笔或 Agent 历史" required></label>
+          <label>资料类型<select id="search-type" name="type">
+            <option value="">全部资料</option>
+            <option value="chapter">章节</option>
+            <option value="setting">设定</option>
+            <option value="character">角色</option>
+            <option value="race">种族</option>
+            <option value="organization">组织</option>
+            <option value="timeline-track">独立时间轴</option>
+            <option value="timeline-event">时间线事件</option>
+            <option value="relationship">人物关系</option>
+            <option value="chapter-outline">章节大纲</option>
+            <option value="foreshadow">伏笔</option>
+            <option value="review">审核项</option>
+            <option value="agent-history">Agent 历史</option>
+          </select></label>
+          <button class="primary-button" type="submit">搜索</button>
+        </form>
+        <div id="search-results" class="search-results" aria-live="polite">
+          <p class="search-results-empty">输入关键词后开始检索。</p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="replace-dialog" class="dialog replace-dialog" aria-labelledby="replace-dialog-title" aria-describedby="replace-dialog-description">
+      <form id="replace-form">
+        <div class="dialog-header">
+          <div><span class="eyebrow">内容工具</span><h2 id="replace-dialog-title">全局替换</h2><p id="replace-dialog-description" class="dialog-header-meta">只处理已保存内容；每个被修改的章节或设定都会保留一个可恢复版本。</p></div>
+          <button id="replace-dialog-close" class="dialog-close" aria-label="关闭全局替换" type="button">×</button>
+        </div>
+        <div class="replace-dialog-body">
+          <label class="replace-field">查找内容<input id="replace-find" name="find" type="text" maxlength="500" autocomplete="off" required placeholder="输入要查找的文字"></label>
+          <label class="replace-field">替换为<textarea id="replace-with" name="replacement" maxlength="200000" rows="4" placeholder="输入替换后的文字；留空表示删除"></textarea></label>
+          <fieldset class="replace-scope-fieldset" aria-describedby="replace-scope-description">
+            <legend>替换范围</legend>
+            <p id="replace-scope-description">默认只替换章节正文内容。</p>
+            <label class="replace-scope-option"><input type="radio" name="replaceScope" value="prose" checked><span><strong>正文</strong><small>仅替换章节正文内容</small></span></label>
+            <label class="replace-scope-option"><input type="radio" name="replaceScope" value="settings"><span><strong>设定库</strong><small>仅替换世界观设定内容</small></span></label>
+            <label class="replace-scope-option"><input type="radio" name="replaceScope" value="prose-and-settings"><span><strong>正文+设定库</strong><small>同时替换章节正文和世界观设定内容</small></span></label>
+          </fieldset>
+          <p id="replace-permission-note" class="replace-permission-note" role="status"></p>
+        </div>
+        <div class="dialog-actions">
+          <button id="replace-cancel" class="ghost-button" type="button">取消</button>
+          <button id="replace-submit" class="primary-button" type="submit">开始替换</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="appearance-dialog" class="dialog">
+      <form id="appearance-form" method="dialog">
+        <div class="dialog-header">
+          <div><span class="eyebrow">本机偏好</span><h2>显示设置</h2></div>
+          <div class="settings-dialog-header-actions">
+            <button id="appearance-settings-return" class="ghost-button settings-parent-button" type="button">返回设置</button>
+            <button class="dialog-close" value="cancel" aria-label="关闭" type="submit">×</button>
+          </div>
+        </div>
+        <div class="appearance-grid">
+          <label>中文字体
+            <select id="appearance-cjk-font" name="cjkFont">
+              <option value="system">系统黑体</option>
+              <option value="pingfang">苹方</option>
+              <option value="heiti">黑体</option>
+              <option value="yahei">微软雅黑</option>
+              <option value="noto-sans">思源黑体</option>
+            </select>
+          </label>
+          <label>英文字体（仅等宽）
+            <select id="appearance-latin-font" name="latinFont">
+              <option value="system">系统等宽</option>
+              <option value="sf-mono">SF Mono</option>
+              <option value="menlo">Menlo</option>
+              <option value="monaco">Monaco</option>
+              <option value="consolas">Consolas</option>
+            </select>
+          </label>
+          <label>界面字号
+            <select id="appearance-ui-font-size" name="uiFontSize">
+              <option value="14">14 px（标准）</option>
+              <option value="15">15 px</option>
+              <option value="16">16 px</option>
+              <option value="17">17 px</option>
+              <option value="18">18 px（大）</option>
+            </select>
+          </label>
+          <label>Agent 对话字号
+            <select id="appearance-ai-font-size" name="aiFontSize">
+              <option value="12">12 px（小）</option>
+              <option value="13">13 px</option>
+              <option value="14">14 px（标准）</option>
+              <option value="15">15 px</option>
+              <option value="16">16 px（大）</option>
+            </select>
+          </label>
+          <label>正文字号
+            <select id="appearance-font-size" name="fontSize">
+              <option value="15">15 px</option>
+              <option value="16">16 px</option>
+              <option value="17">17 px</option>
+              <option value="18">18 px</option>
+              <option value="20">20 px</option>
+            </select>
+          </label>
+          <label>正文行距与段落密度
+            <select id="appearance-density" name="density">
+              <option value="compact">紧凑</option>
+              <option value="balanced">标准</option>
+              <option value="relaxed">宽松</option>
+            </select>
+          </label>
+          <section class="work-access-field appearance-whitespace-field" aria-labelledby="appearance-whitespace-title">
+            <div><strong id="appearance-whitespace-title">正文空白符</strong><small>即时显示或隐藏空格、全角空格和 Tab 的可视标记。</small></div>
+            <button id="toggle-whitespace-appearance" class="ghost-button" data-toggle-whitespace type="button" aria-pressed="true">隐藏空白符</button>
+          </section>
+          <div id="font-preview" class="font-preview" aria-live="polite">
+            <strong>字体预览 Typography 0123</strong>
+            <span>中文默认使用黑体，English letters always use monospace.</span>
+            <span>第二段用于预览正文的行距与段落密度。</span>
+            <span id="font-size-preview">界面 14 px · Agent 对话 14 px</span>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button id="appearance-reset" class="ghost-button reset-button" type="button">恢复默认</button>
+          <button class="ghost-button" value="cancel" type="submit">取消</button>
+          <button class="primary-button" value="save" type="submit">保存设置</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="versions-dialog" class="dialog wide-dialog">
+      <div class="dialog-header">
+        <div><span class="eyebrow">版本历史</span><h2>章节保存记录</h2></div>
+        <button id="versions-close" class="dialog-close" aria-label="关闭" type="button">×</button>
+      </div>
+      <div id="versions-list" class="versions-list"></div>
+    </dialog>
+
+    <dialog id="import-history-dialog" class="dialog wide-dialog" aria-labelledby="import-history-title" aria-describedby="import-history-description">
+      <div class="dialog-header">
+        <div><span class="eyebrow">正文安全</span><h2 id="import-history-title">导入历史与正文恢复</h2></div>
+        <button id="import-history-close" class="dialog-close" aria-label="关闭导入历史" type="button">×</button>
+      </div>
+      <div class="import-history-body">
+        <p id="import-history-description" class="import-history-note">每条记录都保存了该次导入开始前的正文。恢复仅作用于分卷、章节标题和正文，并会重新建立分卷和章节；大纲、伏笔、首次登场等章节关联信息不在快照中，无法通过这里恢复。</p>
+        <div id="import-history-list" class="entity-history-list" aria-live="polite"></div>
+      </div>
+    </dialog>
+
+    <dialog id="chapter-recycle-bin-dialog" class="dialog wide-dialog" aria-labelledby="chapter-recycle-bin-title" aria-describedby="chapter-recycle-bin-description">
+      <div class="dialog-header">
+        <div><span class="eyebrow">正文安全</span><h2 id="chapter-recycle-bin-title">章节回收站</h2></div>
+        <button id="chapter-recycle-bin-close" class="dialog-close" aria-label="关闭章节回收站" type="button">×</button>
+      </div>
+      <div class="import-history-body">
+        <p id="chapter-recycle-bin-description" class="import-history-note">软删除的章节会保留正文、版本和关联资料。可以恢复到原分卷，也可以彻底删除；彻底删除后无法恢复。</p>
+        <div id="chapter-recycle-bin-list" class="entity-history-list" aria-live="polite"></div>
+      </div>
+    </dialog>
+
+    <dialog id="users-dialog" class="dialog wide-dialog" aria-labelledby="users-dialog-title">
+      <div class="dialog-header"><div><span class="eyebrow">系统管理员</span><h2 id="users-dialog-title">用户管理</h2></div><div class="settings-dialog-header-actions"><button id="users-settings-return" class="ghost-button settings-parent-button" type="button">返回设置</button><button id="users-dialog-close" class="dialog-close" aria-label="关闭" type="button">×</button></div></div>
+      <div class="access-dialog-body">
+        <div id="users-list" class="access-list"></div>
+      </div>
+    </dialog>
+
+    <dialog id="chapter-annotations-dialog" class="dialog wide-dialog chapter-annotations-dialog" aria-labelledby="chapter-annotations-title">
+      <div class="dialog-header"><div><span class="eyebrow">正文协作</span><h2 id="chapter-annotations-title">正文评论</h2><p id="chapter-annotations-meta" class="dialog-header-meta">在正文行上点击右键即可添加评论。</p></div><button id="chapter-annotations-close" class="dialog-close" aria-label="关闭正文评论" type="button">×</button></div>
+      <div id="chapter-annotations-list" class="chapter-annotations-list" aria-live="polite"></div>
+      <div class="dialog-actions"><button id="chapter-annotations-refresh" class="ghost-button" type="button">刷新</button><button id="chapter-annotations-done" class="primary-button" type="button">完成</button></div>
+    </dialog>
+
+    <dialog id="writing-progress-dialog" class="dialog wide-dialog writing-progress-dialog" aria-labelledby="writing-progress-title">
+      <form id="writing-goal-form">
+        <div class="dialog-header"><div><span class="eyebrow">创作节奏</span><h2 id="writing-progress-title">写作目标与字数趋势</h2><p class="dialog-header-meta">趋势根据正文版本历史重建，软删除章节不会继续计入。</p></div><button id="writing-progress-close" class="dialog-close" aria-label="关闭写作目标" type="button">×</button></div>
+        <div class="writing-progress-body">
+          <div class="writing-progress-stats"><article><small>当前总字数</small><strong id="writing-current-words">0</strong></article><article><small>今日新增</small><strong id="writing-today-words">0</strong></article><article><small>每日目标完成</small><strong id="writing-daily-completion">0%</strong></article><article><small>总目标完成</small><strong id="writing-total-completion">0%</strong></article></div>
+          <div id="writing-trend-chart" class="writing-trend-chart" role="group" aria-label="近 30 天作品字数趋势"></div>
+          <div class="writing-goal-fields"><label>每日目标字数<input id="writing-daily-goal" type="number" min="0" max="1000000" required></label><label>总字数目标<input id="writing-total-goal" type="number" min="0" max="100000000" required></label><label>计划完成日期<input id="writing-deadline" type="date"></label></div>
+        </div>
+        <div class="dialog-actions"><button id="writing-progress-refresh" class="ghost-button" type="button">刷新趋势</button><button id="writing-goal-save" class="primary-button" type="submit">保存目标</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="platform-ui-settings-dialog" class="dialog" aria-labelledby="platform-ui-settings-title">
+      <div class="dialog-header"><div><span class="eyebrow">系统管理员</span><h2 id="platform-ui-settings-title">界面与分页</h2></div><div class="settings-dialog-header-actions"><button id="platform-ui-settings-return" class="ghost-button settings-parent-button" type="button">返回设置</button><button id="platform-ui-settings-close" class="dialog-close" aria-label="关闭" type="button">×</button></div></div>
+      <form id="platform-ui-settings-form">
+        <div class="dialog-fields">
+          <label>Toast 提示位置<select id="toast-position" name="toastPosition" aria-label="Toast 提示位置"><option value="bottom-right">右下角（默认）</option><option value="top-right">右上角</option></select></label>
+          <small>该设置对所有用户生效，保存后的提示会立即显示在新位置。</small>
+          <label>银河图动画帧率<select id="galaxy-frame-rate" name="galaxyFrameRate" aria-label="银河图动画帧率"><option value="24">24 FPS（较低负载）</option><option value="30">30 FPS（默认）</option><option value="60">60 FPS（更流畅）</option><option value="90">90 FPS（高刷新率）</option><option value="120">120 FPS（超高刷新率）</option><option value="144">144 FPS（电竞显示器）</option><option value="165">165 FPS（高刷显示器）</option><option value="240">240 FPS（最高档）</option></select></label>
+          <small>该设置对所有作品和用户生效。更高帧率会让旋转与拖动更流畅，同时增加系统负载。</small>
+          <fieldset class="pagination-settings-fieldset">
+            <legend>可分页模块单页数量</legend>
+            <small>以下模块独立设置，允许 10–100 条；默认均为 30 条。种族层级始终完整展示。</small>
+            <div class="pagination-settings-grid">
+              <label>想法列表<input id="page-size-drafts" name="pageSizeDrafts" type="number" min="10" max="100" step="1" required aria-label="想法列表单页数量"></label>
+              <label>设定库<input id="page-size-settings" name="pageSizeSettings" type="number" min="10" max="100" step="1" required aria-label="设定库单页数量"></label>
+              <label>角色列表<input id="page-size-characters" name="pageSizeCharacters" type="number" min="10" max="100" step="1" required aria-label="角色列表单页数量"></label>
+              <label>组织列表<input id="page-size-organizations" name="pageSizeOrganizations" type="number" min="10" max="100" step="1" required aria-label="组织列表单页数量"></label>
+              <label>时间线事件<input id="page-size-timeline" name="pageSizeTimeline" type="number" min="10" max="100" step="1" required aria-label="时间线事件单页数量"></label>
+              <label>大纲与伏笔<input id="page-size-outlines" name="pageSizeOutlines" type="number" min="10" max="100" step="1" required aria-label="大纲与伏笔单页数量"></label>
+              <label>人物关系列表<input id="page-size-relationships" name="pageSizeRelationships" type="number" min="10" max="100" step="1" required aria-label="人物关系列表单页数量"></label>
+              <label>正文评论<input id="page-size-comments" name="pageSizeComments" type="number" min="10" max="100" step="1" required aria-label="正文评论单页数量"></label>
+              <label>审核列表<input id="page-size-reviews" name="pageSizeReviews" type="number" min="10" max="100" step="1" required aria-label="审核列表单页数量"></label>
+              <label>AI 分析任务<input id="page-size-analysis-tasks" name="pageSizeAnalysisTasks" type="number" min="10" max="100" step="1" required aria-label="AI 分析任务单页数量"></label>
+              <label>正文导入历史<input id="page-size-file-versions" name="pageSizeFileVersions" type="number" min="10" max="100" step="1" required aria-label="正文导入历史单页数量"></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="dialog-actions"><button class="ghost-button" id="platform-ui-settings-cancel" type="button">取消</button><button class="primary-button" id="platform-ui-settings-save" type="submit">保存设置</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="s3-backup-dialog" class="dialog wide-dialog s3-backup-dialog" aria-labelledby="s3-backup-title" aria-describedby="s3-backup-description">
+      <div class="dialog-header">
+        <div><span class="eyebrow">系统管理员</span><h2 id="s3-backup-title">S3 系统备份</h2><p id="s3-backup-description" class="dialog-header-meta">备份范围始终是整个 Yujin 系统，不按作品拆分。所有启用目标会按配置顺序依次执行。</p></div>
+        <div class="settings-dialog-header-actions"><button id="s3-backup-settings-return" class="ghost-button settings-parent-button" type="button">返回设置</button><button id="s3-backup-close" class="dialog-close" aria-label="关闭 S3 系统备份" type="button">×</button></div>
+      </div>
+      <div class="s3-backup-body">
+        <section class="s3-backup-overview" aria-labelledby="s3-backup-overview-title">
+          <div><h3 id="s3-backup-overview-title">备份目标</h3><p id="s3-backup-summary">正在读取备份配置……</p></div>
+          <div class="s3-backup-overview-actions"><button id="s3-backup-run-all" class="ghost-button" type="button">立即备份已启用目标</button><button id="s3-backup-add" class="primary-button" type="button">新增目标</button></div>
+        </section>
+        <div id="s3-backup-targets" class="s3-backup-target-list" aria-live="polite"></div>
+        <section class="s3-backup-history" aria-labelledby="s3-backup-history-title">
+          <header><div><h3 id="s3-backup-history-title">最近运行</h3><p>数据库快照保留在各目标的 <code>/scriverse/db</code>，图片只增量写入 <code>/scriverse/img</code>。</p></div><button id="s3-backup-refresh" class="ghost-button" type="button">刷新</button></header>
+          <div id="s3-backup-runs" class="s3-backup-run-list" aria-live="polite"></div>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog id="s3-backup-target-dialog" class="dialog editor-dialog s3-backup-target-dialog" aria-labelledby="s3-backup-target-title">
+      <form id="s3-backup-target-form">
+        <div class="dialog-header"><div><span class="eyebrow">系统备份目标</span><h2 id="s3-backup-target-title">新增 S3 目标</h2><p class="dialog-header-meta">AK 与 SK 会使用系统主密钥加密保存，读取配置时不会回显。</p></div><button id="s3-backup-target-close" class="dialog-close" aria-label="关闭 S3 目标编辑" type="button">×</button></div>
+        <div class="dialog-fields s3-backup-target-fields">
+          <label>配置名称<input id="s3-backup-name" name="name" maxlength="100" required autocomplete="off" placeholder="例如：异地 MinIO"></label>
+          <label>S3 服务地址<input id="s3-backup-endpoint" name="endpoint" type="url" maxlength="2000" required spellcheck="false" autocomplete="url" placeholder="https://s3.example.com"></label>
+          <label>区域<input id="s3-backup-region" name="region" maxlength="64" required spellcheck="false" autocomplete="off" value="us-east-1"></label>
+          <label>桶名称<input id="s3-backup-bucket" name="bucket" maxlength="255" required spellcheck="false" autocomplete="off" placeholder="scriverse-backups"></label>
+          <label class="s3-backup-wide-field">可选子目录<input id="s3-backup-base-path" name="basePath" maxlength="512" spellcheck="false" autocomplete="off" placeholder="例如：authors/mothra"><small>实际根路径：<code id="s3-backup-root-preview">scriverse</code></small></label>
+          <label>Access Key<input id="s3-backup-access-key" name="accessKeyId" type="password" maxlength="512" autocomplete="new-password" spellcheck="false"></label>
+          <label>Secret Key<input id="s3-backup-secret-key" name="secretAccessKey" type="password" maxlength="2048" autocomplete="new-password" spellcheck="false"></label>
+          <p id="s3-backup-credentials-note" class="form-field-note s3-backup-wide-field">新增目标时必须填写 AK 和 SK。</p>
+          <label>每日触发时间<input id="s3-backup-schedule-time" name="scheduleTime" type="time" value="03:00" required></label>
+          <label>数据库留存个数<input id="s3-backup-retention-count" name="retentionCount" type="number" min="1" max="365" step="1" value="7" required></label>
+          <fieldset class="s3-backup-options s3-backup-wide-field">
+            <legend>同步选项</legend>
+            <label><input id="s3-backup-enabled" name="enabled" type="checkbox"><span><strong>启用定时备份</strong><small>到达每日触发时间后加入串行同步队列。</small></span></label>
+            <label><input id="s3-backup-images" name="backupImages" type="checkbox" checked><span><strong>备份图片</strong><small>上传附件、作品封面和用户头像；已存在的对象会跳过。</small></span></label>
+            <label><input id="s3-backup-force-path-style" name="forcePathStyle" type="checkbox" checked><span><strong>使用 Path-style</strong><small>大多数 MinIO 与 S3 兼容服务需要开启；AWS 虚拟主机模式可关闭。</small></span></label>
+          </fieldset>
+        </div>
+        <div class="dialog-actions"><button id="s3-backup-target-cancel" class="ghost-button" type="button">取消</button><button id="s3-backup-target-save" class="primary-button" type="submit">保存目标</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="account-dialog" class="dialog account-dialog" aria-labelledby="account-dialog-title">
+      <div class="dialog-header"><div><span class="eyebrow">个人账户</span><h2 id="account-dialog-title">账户设置</h2></div><button id="account-dialog-close" class="dialog-close" aria-label="关闭" type="button">×</button></div>
+      <div class="account-settings-body">
+        <section class="account-settings-section" aria-labelledby="profile-settings-title">
+          <header class="account-settings-section-header"><h3 id="profile-settings-title">个人资料</h3><p>用于作品协作和历史记录中的作者标识。</p></header>
+          <div class="avatar-settings">
+            <div id="profile-avatar-preview" class="user-avatar profile-avatar-preview" role="img" aria-label="当前头像"><span class="user-avatar-fallback">作</span></div>
+            <div class="avatar-settings-copy"><strong>头像图片</strong><small>支持 PNG、JPEG、WebP，文件不超过 5 MB。选择后可框选正方形选区再裁剪上传。</small></div>
+            <div class="avatar-settings-actions"><button id="avatar-upload-button" class="ghost-button" type="button">上传头像</button><button id="avatar-remove-button" class="ghost-button hidden" type="button">移除头像</button></div>
+          </div>
+          <form id="profile-form" class="account-settings-form"><label>显示名称<input id="profile-display-name" name="displayName" maxlength="80" required></label><button class="primary-button" type="submit">保存名称</button></form>
+        </section>
+        <section class="account-settings-section" aria-labelledby="password-settings-title">
+          <header class="account-settings-section-header"><h3 id="password-settings-title">修改密码</h3><p>新密码至少需要 10 个字符。</p></header>
+          <form id="password-form" class="account-settings-form password-settings-form"><label>当前密码<input name="currentPassword" type="password" autocomplete="current-password" maxlength="200" required></label><label>新密码<input name="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="200" required></label><label>确认新密码<input name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="200" required></label><button class="primary-button" type="submit">更新密码</button></form>
+        </section>
+        <section class="account-settings-section" aria-labelledby="api-key-settings-title">
+          <header class="account-settings-section-header"><h3 id="api-key-settings-title">CLI API Key</h3><p>用于 CLI 登录。服务端只保存摘要，重置后旧 Key 会立即失效，新 Key 仅显示一次。</p></header>
+          <div class="api-key-settings">
+            <p id="api-key-status">正在读取 API Key 状态…</p>
+            <button id="api-key-reset-button" class="primary-button" type="button">生成 API Key</button>
+            <div id="api-key-result" class="api-key-result hidden">
+              <label>请立即保存<input id="api-key-value" readonly spellcheck="false"></label>
+              <button id="api-key-copy-button" class="ghost-button" type="button"><svg class="message-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>复制</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog id="avatar-crop-dialog" class="dialog avatar-crop-dialog" aria-labelledby="avatar-crop-dialog-title" aria-describedby="avatar-crop-dialog-description">
+      <div class="dialog-header">
+        <div>
+          <span class="eyebrow">个人账户</span>
+          <h2 id="avatar-crop-dialog-title">裁剪头像</h2>
+          <p id="avatar-crop-dialog-description" class="dialog-header-meta">拖动选区或四角手柄调整范围，圆形预览即最终显示效果。</p>
+        </div>
+        <button id="avatar-crop-close" class="dialog-close" aria-label="关闭裁剪" type="button">×</button>
+      </div>
+      <div class="avatar-crop-body">
+        <div id="avatar-crop-stage" class="avatar-crop-stage" tabindex="0" role="img" aria-label="头像裁剪选区">
+          <img id="avatar-crop-image" class="avatar-crop-image" alt="">
+          <div id="avatar-crop-shade" class="avatar-crop-shade" aria-hidden="true"></div>
+          <div id="avatar-crop-selection" class="avatar-crop-selection" hidden>
+            <button type="button" class="avatar-crop-handle" data-avatar-crop-handle="nw" aria-label="调整左上角"></button>
+            <button type="button" class="avatar-crop-handle" data-avatar-crop-handle="ne" aria-label="调整右上角"></button>
+            <button type="button" class="avatar-crop-handle" data-avatar-crop-handle="sw" aria-label="调整左下角"></button>
+            <button type="button" class="avatar-crop-handle" data-avatar-crop-handle="se" aria-label="调整右下角"></button>
+          </div>
+        </div>
+        <aside class="avatar-crop-side">
+          <div id="avatar-crop-preview" class="user-avatar avatar-crop-preview" role="img" aria-label="裁剪预览"></div>
+          <p>预览</p>
+        </aside>
+      </div>
+      <div class="dialog-actions">
+        <button id="avatar-crop-cancel" class="ghost-button" type="button">取消</button>
+        <button id="avatar-crop-confirm" class="primary-button" type="button">确认裁剪</button>
+      </div>
+    </dialog>
+
+    <dialog id="members-dialog" class="dialog wide-dialog" aria-labelledby="members-dialog-title">
+      <div class="dialog-header"><div><span id="members-dialog-eyebrow" class="eyebrow">作品权限</span><h2 id="members-dialog-title">成员模块权限</h2></div><div class="settings-dialog-header-actions"><button id="members-settings-return" class="ghost-button settings-parent-button hidden" type="button">返回设置</button><button id="members-dialog-close" class="dialog-close" aria-label="关闭" type="button">×</button></div></div>
+      <div class="access-dialog-body">
+        <form id="member-permission-form" class="member-permission-form">
+          <label class="member-person-field">选择成员<select id="member-user-select" required></select><small>先选择已注册用户，再逐项配置模块权限。</small></label>
+          <fieldset id="member-permission-fieldset" disabled>
+            <legend>模块读写权限</legend>
+            <div class="member-permission-presets" aria-label="权限快捷设置">
+              <button type="button" data-permission-preset="none">全部关闭</button>
+              <button type="button" data-permission-preset="read">全部只读</button>
+              <button type="button" data-permission-preset="write">全部可编辑</button>
+            </div>
+            <div id="member-permission-grid" class="member-permission-grid"></div>
+            <small class="member-permission-help">“可编辑”自动包含读取权限；未授权模块不会显示，也不能通过 API 读取。</small>
+            <button id="member-permission-submit" class="primary-button" type="submit">保存成员权限</button>
+          </fieldset>
+        </form>
+        <div id="members-list" class="access-list"></div>
+      </div>
+    </dialog>
+
+    <dialog id="entity-history-dialog" class="dialog wide-dialog" aria-labelledby="entity-history-title">
+      <div class="dialog-header">
+        <div><span id="entity-history-eyebrow" class="eyebrow">可回滚记录</span><h2 id="entity-history-title">版本历史</h2></div>
+        <button id="entity-history-close" class="dialog-close" aria-label="关闭版本历史" type="button">×</button>
+      </div>
+      <div id="entity-history-list" class="entity-history-list" aria-live="polite"></div>
+    </dialog>
+
+    <dialog id="ai-tool-call-dialog" class="dialog ai-tool-call-dialog" aria-labelledby="ai-tool-call-title">
+      <div class="dialog-header">
+        <div><span id="ai-tool-call-status" class="eyebrow">工具调用</span><h2 id="ai-tool-call-title">工具调用详情</h2></div>
+        <button id="ai-tool-call-close" class="dialog-close" aria-label="关闭工具调用详情" type="button">×</button>
+      </div>
+      <div class="ai-tool-call-detail">
+        <dl class="ai-tool-call-info">
+          <div><dt>函数名称</dt><dd><code id="ai-tool-call-name"></code></dd></div>
+          <div><dt>调用时间</dt><dd><time id="ai-tool-call-time"></time></dd></div>
+          <div><dt>函数信息</dt><dd id="ai-tool-call-description"></dd></div>
+          <div><dt>返回字符数</dt><dd id="ai-tool-call-result-length"></dd></div>
+        </dl>
+        <section><h3>参数</h3><pre id="ai-tool-call-arguments"></pre></section>
+        <section><h3>返回值</h3><pre id="ai-tool-call-result"></pre></section>
+      </div>
+    </dialog>
+
+    <dialog id="ai-history-dialog" class="dialog wide-dialog ai-history-dialog" aria-labelledby="ai-history-dialog-title">
+      <div class="dialog-header">
+        <div><span class="eyebrow">对话管理</span><h2 id="ai-history-dialog-title">历史记录</h2></div>
+        <button id="ai-history-close" class="dialog-close" aria-label="关闭对话历史" type="button">×</button>
+      </div>
+      <div class="ai-history-dialog-body">
+        <div id="ai-history-list" class="ai-history-list" aria-live="polite"></div>
+        <nav id="ai-history-pagination" class="module-pagination ai-history-pagination hidden" aria-label="历史记录分页">
+          <button id="ai-history-previous" type="button" disabled>上一页</button>
+          <span id="ai-history-page-label">第 1 页</span>
+          <button id="ai-history-next" type="button" disabled>下一页</button>
+        </nav>
+      </div>
+    </dialog>
+
+    <dialog id="relationship-map-dialog" class="relationship-map-dialog" aria-label="放大人物关系图" data-testid="relationship-map-expanded">
+      <button id="relationship-map-close" class="relationship-map-floating-close" aria-label="关闭放大关系图" type="button">×</button>
+      <div id="relationship-map-expanded-host" class="relationship-map-expanded-host"></div>
+    </dialog>
+
+    <dialog id="relationship-galaxy-dialog" class="galaxy-dialog" aria-labelledby="galaxy-title" data-testid="relationship-fullscreen">
+      <section class="galaxy-shell">
+        <h2 id="galaxy-title" class="sr-only">人物关系银河图</h2>
+        <canvas id="galaxy-background" class="galaxy-background" aria-hidden="true" data-testid="galaxy-3d-starfield"></canvas>
+        <canvas id="galaxy-graph" class="galaxy-graph" aria-hidden="true" data-testid="galaxy-3d-relationships"></canvas>
+        <div id="galaxy-node-layer" class="galaxy-node-layer"></div>
+        <button id="galaxy-close" class="galaxy-close" type="button" aria-label="关闭人物关系银河图" data-testid="galaxy-close">×</button>
+        <output id="galaxy-stats" class="galaxy-stats" aria-live="polite" data-testid="galaxy-stats"></output>
+        <aside class="galaxy-controls" aria-label="银河图控制">
+          <button id="galaxy-stars" type="button" aria-pressed="true" data-testid="galaxy-stars">隐藏背景星点</button>
+          <button id="galaxy-grid" type="button" aria-pressed="false" data-testid="galaxy-grid">显示空间网格</button>
+          <button id="galaxy-rotation" type="button" aria-pressed="false" data-testid="galaxy-rotation">暂停旋转</button>
+          <button id="galaxy-zoom-out" type="button" aria-label="缩小">−</button>
+          <button id="galaxy-zoom-in" type="button" aria-label="放大">＋</button>
+          <button id="galaxy-reset" type="button" data-testid="galaxy-reset">重置视角</button>
+        </aside>
+        <ul class="galaxy-legend" aria-label="关系类型图例">
+          <li><i class="family"></i>亲属</li><li><i class="social"></i>社交</li><li><i class="emotional"></i>情感</li><li><i class="conflict"></i>冲突</li><li><i class="uncertain"></i>未确定</li>
+        </ul>
+        <aside id="galaxy-detail" class="galaxy-detail hidden" aria-live="polite"></aside>
+      </section>
+    </dialog>
+
+    <div id="auth-loading" class="auth-loading" role="status" aria-label="正在载入工作台"></div>
+    <script id="vditorIconScript" src="/vendor/vditor/dist/js/icons/ant.js?v=3.11.2"></script>
+    <script src="/vendor/vditor/dist/index.min.js?v=3.11.2"></script>
+    <script type="module" src="/app.js?v=20260810-yujin-brand-v1"></script>
+  </body>
+</html>

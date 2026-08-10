@@ -1,0 +1,78 @@
+{
+  "name": "@douziao/yujin",
+  "version": "0.7.2",
+  "description": "Command-line client and local server for the Yujin long-form fiction workspace",
+  "license": "AGPL-3.0-only",
+  "author": "douziao",
+  "homepage": "https://github.com/douziao/yujin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/douziao/yujin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/douziao/yujin/issues"
+  },
+  "keywords": [
+    "yujin",
+    "novel",
+    "writing",
+    "cli"
+  ],
+  "type": "module",
+  "files": [
+    "dist/**/*"
+  ],
+  "bin": {
+    "yujin": "dist/cli.js",
+    "scriverse": "dist/cli.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "cli": "tsx src/cli.ts",
+    "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node scripts/copy-public.mjs",
+    "prepack": "npm run build",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --maxWorkers=1",
+    "test:unit": "vitest run tests/unit",
+    "test:database-upgrade": "vitest run tests/integration/database-upgrade-fixture.test.ts --maxWorkers=1",
+    "test:integration": "vitest run tests/integration",
+    "test:system": "vitest run tests/system",
+    "test:e2e:real": "tsx tests/e2e/real-all-features.ts",
+    "test:e2e:rag": "tsx tests/e2e/real-rag.ts",
+    "test:e2e:cli": "npm run build && tsx tests/e2e/real-cli.ts",
+    "test:e2e:ai-tools": "tsx tests/e2e/real-ai-agent-tools.ts",
+    "test:e2e:browser-fixture": "tsx tests/e2e/browser-ai-fixture.ts",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1102.0",
+    "docx": "^9.7.1",
+    "express": "^5.1.0",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.10.0",
+    "multer": "^2.0.2",
+    "pinyin-pro": "^3.28.2",
+    "sharp": "^0.35.3",
+    "undici": "^7.28.0",
+    "vditor": "^3.11.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.10.0",
+    "@types/supertest": "^6.0.3",
+    "supertest": "^7.1.4",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.8"
+  }
+}

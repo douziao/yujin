@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { isKimiModelId, modelContextWindowGuidance, modelFormValues, modelPayload, supportsMultimodalModelProtocol } from "../../src/public/model-config.js";
+
+describe("AI 模型配置", () => {
+  it("仅允许 OpenAI Chat Completions 供应商使用多模态能力", () => {
+    expect(supportsMultimodalModelProtocol("openai-chat-completions")).toBe(true);
+    expect(supportsMultimodalModelProtocol("anthropic-messages")).toBe(false);
+    expect(supportsMultimodalModelProtocol("google-vertex")).toBe(false);
+    expect(supportsMultimodalModelProtocol(undefined)).toBe(false);
+  });
+
+  it("新模型默认开启 thinking 并写入配置载荷", () => {
+    const values = modelFormValues();
+    expect(values.thinkingEnabled).toBe(true);
+    expect(modelPayload({ ...values, displayName: "思考模型", modelId: "thinking-model" }).thinkingEnabled).toBe(true);
+  });
+
+  it("保留模型已有的 thinking 关闭状态", () => {
+    const values = modelFormValues({ thinkingEnabled: false });
+    expect(values.thinkingEnabled).toBe(false);
+    expect(modelPayload({ ...values, displayName: "普通模型", modelId: "plain-model" }).thinkingEnabled).toBe(false);
+  });
+
+  it("保留多模态能力和默认读图模型选项", () => {
+    const values = modelFormValues({ multimodalEnabled: true, imageToolDefault: true });
+    expect(values.multimodalEnabled).toBe(true);
+    expect(values.imageToolDefault).toBe(true);
+    expect(modelPayload({ ...values, displayName: "视觉模型", modelId: "vision-model" })).toMatchObject({
+      multimodalEnabled: true,
+      imageToolDefault: true
+    });
+  });
+
+  it("Kimi 模型默认温度为 1 并允许手动调整", () => {
+    expect(isKimiModelId("kimi-for-coding")).toBe(true);
+    expect(modelFormValues({ modelId: "kimi-for-coding" }).temperature).toBe(1);
+    expect(modelFormValues({ modelId: "kimi-for-coding", preset: { temperature: 0.7 } }).temperature).toBe(0.7);
+    const payload = modelPayload({ ...modelFormValues(), displayName: "Kimi", modelId: "KIMI-K2", temperature: 0.2 });
+    expect((payload.preset as { temperature: number }).temperature).toBe(0.2);
+  });
+
+  it("区分禁止配置和建议使用更长上下文的模型", () => {
+    expect(modelContextWindowGuidance(32_767)).toEqual({ belowMinimum: true, showRecommendation: false });
+    expect(modelContextWindowGuidance(32_768)).toEqual({ belowMinimum: false, showRecommendation: true });
+    expect(modelContextWindowGuidance(127_999)).toEqual({ belowMinimum: false, showRecommendation: true });
+    expect(modelContextWindowGuidance(128_000)).toEqual({ belowMinimum: false, showRecommendation: false });
+    expect(modelContextWindowGuidance("")).toEqual({ belowMinimum: false, showRecommendation: false });
+  });
+});

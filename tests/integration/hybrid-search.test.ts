@@ -1,0 +1,292 @@
+import { afterEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import type { Runtime } from "../../src/app.js";
+import { createTestRuntime, seedChapter } from "../helpers.js";
+
+describe("作品混合检索", () => {
+  let runtime: Runtime | null = null;
+
+  afterEach(() => {
+    runtime?.close();
+    runtime = null;
+  });
+
+  it("统一检索正文和全部知识类型并返回正文行号", async () => {
+    runtime = createTestRuntime();
+    const seeded = await seedChapter(runtime, "序幕开启。\n\n潮汐棱镜在北港议会发光。\n仍在发光。");
+    const workId = String(seeded.work.id);
+    const chapterId = String(seeded.chapter.id);
+    const firstCharacter = runtime.store.createCharacter(workId, {
+      name: "林舟",
+      profile: { secret: "潮汐棱镜的守护者" },
+      firstChapterId: chapterId
+    });
+    const secondCharacter = runtime.store.createCharacter(workId, { name: "岑月", firstChapterId: chapterId });
+    runtime.store.createSetting(workId, { title: "北港圣物", category: "道具", content: "潮汐棱镜用于导航。" });
+    runtime.store.createRace(workId, { name: "潮汐族", description: "族群佩戴潮汐棱镜。" });
+    runtime.store.createOrganization(workId, { name: "北港议会", description: "负责保管潮汐棱镜。" });
+    const track = runtime.store.createTimelineTrack(workId, { name: "北港纪年", description: "以潮汐棱镜为纪年基准。" });
+    runtime.store.createTimelineEvent(workId, {
+      name: "棱镜点亮",
+      trackId: String(track.id),
+      description: "潮汐棱镜第一次发光。",
+      chapterIds: [chapterId]
+    });
+    runtime.store.createRelationship(workId, {
+      fromCharacterId: String(firstCharacter.id),
+      toCharacterId: String(secondCharacter.id),
+      category: "social",
+      subtype: "盟友",
+      keywords: ["潮汐棱镜"]
+    });
+    runtime.store.upsertChapterOutline(chapterId, { goal: "找到潮汐棱镜", conflict: "议会阻拦" });
+    runtime.store.createForeshadow(workId, { title: "棱镜裂痕", description: "潮汐棱镜存在暗纹。" });
+    const review = runtime.store.createReviewItem(workId, {
+      itemType: "setting-conflict",
+      title: "棱镜颜色冲突",
+      description: "潮汐棱镜的颜色前后不一致。"
+    });
+
+    const response = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "潮汐棱镜", limit: 100 })
+      .expect(200);
+
+    expect(new Set(response.body.data.map((item: { type: string }) => item.type))).toEqual(new Set([
+      "chapter",
+      "setting",
+      "character",
+      "race",
+      "organization",
+      "timeline-track",
+      "timeline-event",
+      "relationship",
+      "chapter-outline",
+      "foreshadow",
+      "review"
+    ]));
+    expect(response.body.data.find((item: { type: string }) => item.type === "chapter")).toMatchObject({
+      id: chapterId,
+      startLine: 3,
+      endLine: 4,
+      matchKinds: expect.arrayContaining(["exact"])
+    });
+    await request(runtime.app).get(`/api/reviews/${review.id}`).expect(200).expect((reviewResponse) => {
+      expect(reviewResponse.body.data).toMatchObject({ id: review.id, workId, title: "棱镜颜色冲突" });
+    });
+  });
+
+  it("支持无空格拼音、类型筛选和增量更新", async () => {
+    runtime = createTestRuntime();
+    const seeded = await seedChapter(runtime, "林舟抵达北港议会。\n\n港口安静。 ");
+    const workId = String(seeded.work.id);
+    const setting = runtime.store.createSetting(workId, {
+      title: "北港制度",
+      category: "规则",
+      content: "北港议会遵循旧章程。"
+    });
+
+    const phonetic = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "beigang", limit: 100 })
+      .expect(200);
+    expect(phonetic.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "chapter", matchKinds: expect.arrayContaining(["phonetic"]) }),
+      expect.objectContaining({ type: "setting", id: setting.id, matchKinds: expect.arrayContaining(["phonetic"]) })
+    ]));
+
+    const filtered = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "北港", type: "setting", limit: 1 })
+      .expect(200);
+    expect(filtered.body.data).toHaveLength(1);
+    expect(filtered.body.data[0]).toMatchObject({ type: "setting", id: setting.id });
+
+    runtime.store.updateSetting(String(setting.id), { content: "新章程改用星港通行证。" });
+    const updated = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "星港通行证", type: "setting" })
+      .expect(200);
+    expect(updated.body.data).toEqual([expect.objectContaining({ id: setting.id, type: "setting" })]);
+  });
+
+  it("通过增量全文索引检索 Agent history，并支持短词和标题更新", async () => {
+    runtime = createTestRuntime();
+    const seeded = await seedChapter(runtime, "正文记录了跃迁冷却规则，作者后来继续追问。 ");
+    const workId = String(seeded.work.id);
+    const conversation = runtime.store.createAiConversation(workId, "跃迁规则讨论");
+    const userMessage = runtime.store.addAiConversationMessage(String(conversation.id), {
+      role: "user",
+      content: "请记住跃迁冷却规则。"
+    });
+    runtime.store.addAiConversationMessage(String(conversation.id), {
+      role: "assistant",
+      content: "已记录跃迁冷却规则，后续会继续遵守。"
+    });
+
+    const fullText = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "跃迁冷却", limit: 100 })
+      .expect(200);
+    const historyResults = fullText.body.data.filter((item: { type: string }) => item.type === "agent-history");
+    expect(historyResults).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: userMessage.id,
+        type: "agent-history",
+        conversationId: conversation.id,
+        messageId: userMessage.id,
+        matchKinds: expect.arrayContaining(["exact"])
+      })
+    ]));
+    expect(fullText.body.data.some((item: { type: string }) => item.type === "chapter")).toBe(true);
+    expect(runtime.store.db.get("SELECT COUNT(*) AS count FROM ai_history_search")?.count).toBe(3);
+    expect(runtime.store.db.get("SELECT COUNT(*) AS count FROM ai_history_search_fts")?.count).toBe(3);
+
+    const shortText = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "跃迁", type: "agent-history" })
+      .expect(200);
+    expect(shortText.body.data.length).toBeGreaterThanOrEqual(2);
+    expect(shortText.body.data.every((item: { type: string }) => item.type === "agent-history")).toBe(true);
+
+    runtime.store.setAiConversationTitle(String(conversation.id), "星门校准讨论");
+    const renamed = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "星门校准", type: "agent-history" })
+      .expect(200);
+    expect(renamed.body.data).toEqual([
+      expect.objectContaining({
+        id: conversation.id,
+        type: "agent-history",
+        conversationId: conversation.id
+      })
+    ]);
+  });
+
+  it("从搜索结果打开超过首屏的历史消息时定位到对应分页", async () => {
+    runtime = createTestRuntime();
+    const seeded = await seedChapter(runtime);
+    const workId = String(seeded.work.id);
+    const conversation = runtime.store.createAiConversation(workId);
+    const firstMessage = runtime.store.addAiConversationMessage(String(conversation.id), {
+      role: "user",
+      content: "超长历史定位标记"
+    });
+    for (let index = 0; index < 101; index += 1) {
+      runtime.store.addAiConversationMessage(String(conversation.id), {
+        role: index % 2 === 0 ? "assistant" : "user",
+        content: `历史分页消息 ${index}`
+      });
+    }
+
+    const search = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "超长历史定位标记", type: "agent-history" })
+      .expect(200);
+    const result = search.body.data.find((item: { messageId?: string }) => item.messageId === firstMessage.id);
+    expect(result).toMatchObject({ type: "agent-history", conversationId: conversation.id, messageId: firstMessage.id });
+
+    const focusedPage = await request(runtime.app)
+      .get(`/api/ai-conversations/${conversation.id}?page=1&limit=100&messageId=${encodeURIComponent(String(firstMessage.id))}`)
+      .expect(200);
+    expect(focusedPage.body.data.messagesPage.page).toBe(2);
+    expect(focusedPage.body.data.messages).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: firstMessage.id, content: "超长历史定位标记" })
+    ]));
+  });
+
+  it("搜索和 Agent 实体工具不返回已合并角色", async () => {
+    runtime = createTestRuntime();
+    const seeded = await seedChapter(runtime, "马克博士曾经守护北港。马克·罗素接替了他。 ");
+    const workId = String(seeded.work.id);
+    const source = runtime.store.createCharacter(workId, { name: "马克博士" });
+    const target = runtime.store.createCharacter(workId, { name: "马克·罗素" });
+    runtime.store.createCharacterProfileSection(String(source.id), {
+      sectionType: "background",
+      title: "旧身份",
+      contentMarkdown: "马克博士曾经守护北港。"
+    });
+    runtime.store.mergeCharacters({
+      reviewId: null,
+      sourceCharacterId: String(source.id),
+      targetCharacterId: String(target.id),
+      expectedSourceVersionNo: Number(source.versionNo),
+      expectedTargetVersionNo: Number(target.versionNo)
+    });
+
+    const metadataResults = runtime.store.search(workId, "马克博士");
+    expect(metadataResults).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "character", id: source.id })
+    ]));
+    expect(metadataResults).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "character", id: target.id, title: "马克·罗素" })
+    ]));
+    const sectionResults = runtime.store.searchCharacterProfileSections(workId, "旧身份");
+    expect(sectionResults).toEqual(expect.arrayContaining([
+      expect.objectContaining({ characterId: target.id, characterName: "马克·罗素" })
+    ]));
+    expect(sectionResults).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ characterId: source.id })
+    ]));
+
+    const response = await request(runtime.app)
+      .get(`/api/works/${workId}/search`)
+      .query({ q: "马克博士", type: "character", limit: 100 })
+      .expect(200);
+    expect(response.body.data).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "character", id: source.id })
+    ]));
+    expect(response.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "character", id: target.id, title: "马克·罗素" })
+    ]));
+
+    const internalAi = runtime.ai as unknown as {
+      executeAgentTool: (
+        candidateWorkId: string,
+        toolCall: Record<string, unknown>,
+        maximumResultChars?: number,
+        roleplayCharacterId?: string | null,
+        allowedToolIds?: ReadonlySet<string>
+      ) => Promise<Record<string, unknown>>;
+    };
+    const execution = await internalAi.executeAgentTool(workId, {
+      id: "search-merged-character",
+      type: "function",
+      function: {
+        name: "search_story_entities",
+        arguments: JSON.stringify({ query: "马克博士", categories: ["character"], limit: 30, cursor: 0 })
+      }
+    });
+    const result = execution.result as Record<string, unknown>;
+    const resultData = result.data as Record<string, unknown>;
+    const matches = resultData.matches as Array<Record<string, unknown>>;
+    expect(execution.status).toBe("completed");
+    expect(matches).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "character", id: source.id })
+    ]));
+    expect(matches).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "character", id: target.id, title: "马克·罗素" })
+    ]));
+
+    const relationshipExecution = await internalAi.executeAgentTool(workId, {
+      id: "recall-merged-character",
+      type: "function",
+      function: {
+        name: "recall_relationship",
+        arguments: JSON.stringify({ characters: [source.id], cursor: 0 })
+      }
+    }, 20_000, String(target.id), new Set(["recall_relationship"]));
+    const relationshipResult = relationshipExecution.result as Record<string, unknown>;
+    const relationshipData = relationshipResult.data as Record<string, unknown>;
+    expect(relationshipExecution.status).toBe("completed");
+    expect(relationshipData.unresolvedCharacters).toEqual([source.id]);
+  });
+
+  it("拒绝未知类型和越界数量", async () => {
+    runtime = createTestRuntime();
+    const seeded = await seedChapter(runtime);
+    const workId = String(seeded.work.id);
+    await request(runtime.app).get(`/api/works/${workId}/search`).query({ q: "北港", type: "unknown" }).expect(400);
+    await request(runtime.app).get(`/api/works/${workId}/search`).query({ q: "北港", limit: 101 }).expect(400);
+  });
+});

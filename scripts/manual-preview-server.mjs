@@ -1,0 +1,14 @@
+process.env.NODE_ENV = "development";
+process.env.APP_DEV_SKIP_AUTH = "true";
+process.env.DATA_DIR = ".data/manual-preview";
+process.env.PORT = "13210";
+process.env.HOST = "127.0.0.1";
+process.env.SCRIVERSE_RAG_EMBEDDING_URL = "http://127.0.0.1:16333/v1";
+process.env.SCRIVERSE_RAG_EMBEDDING_API_KEY = "manual-preview-embedding-key";
+process.env.SCRIVERSE_RAG_EMBEDDING_MODEL = "manual-preview-embedding";
+process.env.SCRIVERSE_RAG_EMBEDDING_DIMENSIONS = "2";
+process.env.SCRIVERSE_RAG_VECTOR_URL = "http://127.0.0.1:16334";
+process.env.SCRIVERSE_RAG_VECTOR_COLLECTION = "manual_preview_chunks";
+process.env.SCRIVERSE_RAG_TIMEOUT_MS = "5000";
+process.env.SCRIVERSE_RAG_MAX_RETRIES = "1";
+await import("../src/server.ts");
