@@ -674,6 +674,8 @@ export type RuntimeOptions = {
   revealCaptchaAnswer?: boolean;
   /** 当前服务是否由开发模式启动。 */
   developmentServer?: boolean;
+  /** 公开只读演示工作台；数据仅保存在访客浏览器，不连接真实业务接口。 */
+  publicDemo?: boolean;
   /** 测试与嵌入运行时可替换 S3 客户端及数据库快照来源。 */
   backupOptions?: S3BackupManagerOptions;
   rag?: RagRuntimeConfig;
@@ -2737,6 +2739,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   if (options.serveUi ?? true) {
     const publicPath = options.publicPath ?? join(process.cwd(), "src", "public");
+    const demoPath = join(publicPath, "demo.html");
+    const sendDemoHtml = (_request: Request, response: Response) => {
+      if (options.publicDemo !== true || !existsSync(demoPath)) return response.status(404).end();
+      response.setHeader("Cache-Control", "no-store");
+      response.type("text/html").send(readFileSync(demoPath, "utf8"));
+    };
     // index.html 按登录态动态下发：未登录时注入 login-route 类，首帧直接渲染登录页；
     // 已登录时保持骨架屏，由前端恢复会话后进入工作台，避免两种闪烁。
     const sendIndexHtml = (request: Request, response: Response) => {
@@ -2751,7 +2759,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       response.setHeader("Cache-Control", "no-store");
       response.type("text/html").send(html);
     };
-    app.get(["/", "/index.html"], sendIndexHtml);
+    app.get(["/", "/index.html"], options.publicDemo === true ? sendDemoHtml : sendIndexHtml);
+    app.get("/demo", sendDemoHtml);
     const setStaticCacheControl = (response: Response) => {
       const version = response.req.query.v;
       response.setHeader("Cache-Control", typeof version === "string" && version.length > 0

@@ -36,6 +36,23 @@ npm run dev
 NODE_ENV=development APP_DEV_SKIP_AUTH=true npm run dev
 ```
 
+公开演示页面（不需要注册，不连接真实账户和数据库）需要显式开启：
+
+```bash
+APP_PUBLIC_DEMO=true HOST=0.0.0.0 npm start
+```
+
+开启后访问 `/` 或 `/demo`。演示数据只保存在每位访客浏览器的 `localStorage`，适合产品展示；正式部署不要把它当作真实创作数据入口。
+
+使用 GHCR 镜像启动公开演示：
+
+```bash
+docker run -d --name yujin-demo -p 13210:13210 \
+  -e APP_PUBLIC_DEMO=true \
+  -v yujin-demo-data:/app/.data \
+  ghcr.io/douziao/yujin:latest
+```
+
 生产构建：
 
 ```bash
